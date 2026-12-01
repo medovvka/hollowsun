@@ -116,6 +116,9 @@ await cdp.ready();
 await cdp.send('Page.enable');
 await cdp.send('Runtime.enable');
 await cdp.send('Log.enable');
+// Capture a true 1280x720 frame at device scale 1, so the canvas fills the image and the dossier's
+// contact sheet has no letterbox bars.
+await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
 
 const report = [];
 for (const shot of wanted) {
