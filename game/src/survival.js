@@ -71,8 +71,6 @@ export function updateSurvival(game, dt) {
   if (v.water > 40) game.flags.lowWater = false;
   if (v.warmth > 45) game.flags.lowWarmth = false;
   if (v.hunger > 35) game.flags.lowHunger = false;
-
-  game.threatNear = false;
 }
 
 /** Every point of damage goes through here, so the flash, the shake and the death line stay in one place. */
@@ -84,6 +82,8 @@ export function hurt(game, amount, cause = 'hurt') {
     game.camera.shake = Math.min(14, game.camera.shake + amount * 0.9);
     game.damageFlash = Math.min(1, game.damageFlash + amount * 0.06);
     game.lastHurt = cause;
+    // Flinch: the wanderer's cloak and head snap back for a moment, so a hit reads before the bar moves.
+    game.player.hurtT = 1;
   }
   if (v.health <= 0) {
     game.mode = 'dead';

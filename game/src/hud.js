@@ -119,10 +119,10 @@ function drawVitals(ctx, game) {
   ];
   rows.forEach((row, i) => {
     const y = r.y + 16 + i * 33;
-    glyph(ctx, row.glyph, r.x + 14, y + 8, 11, row.colour);
-    text(ctx, row.label, r.x + 34, y + 13, 14, COLORS.inkDim);
-    bar(ctx, r.x + 116, y + 1, 132, 15, row.value, row.colour);
-    text(ctx, `${Math.round(row.value)}`, r.x + r.w - 16, y + 14, 17, COLORS.ink, 700, 'right');
+    glyph(ctx, row.glyph, r.x + 15, y + 9, 12, row.colour);
+    text(ctx, row.label, r.x + 36, y + 14, 16, COLORS.inkDim);
+    bar(ctx, r.x + 134, y + 1, 116, 17, row.value, row.colour);
+    text(ctx, `${Math.round(row.value)}`, r.x + r.w - 14, y + 15, 20, COLORS.ink, 700, 'right');
   });
   // Breath, thinner and quieter than the four that kill you.
   const y = r.y + 16 + 4 * 33 - 6;
@@ -457,10 +457,18 @@ function drawNotes(ctx, game, state) {
   text(ctx, 'FIELD NOTES', r.x + 14, r.y + 20, 11, COLORS.inkDim);
   const lines = game.log.slice(-3);
   lines.forEach((line, i) => {
-    wrapText(ctx, line, r.x + 14, r.y + 40 + i * 20, r.w - 28, 12, i === lines.length - 1 ? COLORS.ink : COLORS.inkDim);
+    wrapText(ctx, line, r.x + 14, r.y + 40 + i * 18, r.w - 28, 12, i === lines.length - 1 ? COLORS.ink : COLORS.inkDim);
   });
-  text(ctx, 'WASD MOVE  ·  E GATHER  ·  CLICK STRIKE', r.x + 14, r.y + 112, 10, COLORS.frameDim);
-  text(ctx, 'C BENCH  ·  1-4 BUILD  ·  Q FIG  ·  R WATER  ·  SHIFT RUN', r.x + 14, r.y + 128, 10, COLORS.frameDim);
+  // The trade the desert is always making, named at the bottom of the notes: what each resource is
+  // worth tonight, so a player can see the choice before they spend it.
+  const trade = state.phase === 'night'
+    ? 'WOOD IS WARMTH TONIGHT. THE FIRE IS THE WALL.'
+    : state.phase === 'day'
+      ? 'WOOD IS WALLS. WATER IS A DRINK — OR A BETTER AWNING.'
+      : 'EMBER IS A TORCH — OR ONE THIRD OF THE WAY OUT.';
+  text(ctx, trade, r.x + 14, r.y + 100, 11, COLORS.frame, 700);
+  text(ctx, 'WASD MOVE  ·  E GATHER  ·  CLICK STRIKE', r.x + 14, r.y + 120, 10, COLORS.frameDim);
+  text(ctx, 'C BENCH  ·  1-4 BUILD  ·  Q FIG  ·  R WATER  ·  SHIFT RUN', r.x + 14, r.y + 136, 10, COLORS.frameDim);
   text(ctx, 'H HELP', r.x + r.w - 58, r.y + 20, 10, COLORS.frameDim);
 }
 

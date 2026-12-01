@@ -22,6 +22,10 @@ export function canPlace(game, type, x, y) {
   if (!BUILD_IDS.includes(type)) return { ok: false, reason: 'unknown' };
   if (game.bench.stock[type] <= 0) return { ok: false, reason: `no ${BUILDS[type].name.toLowerCase()} made` };
   if (Math.hypot(x - game.player.x, y - game.player.y) > 150) return { ok: false, reason: 'too far away' };
+  // Never wall yourself in: a solid build needs a body's width of sand between it and the boots.
+  if ((type === 'palisade' || type === 'beacon') && Math.hypot(x - game.player.x, y - game.player.y) < 46) {
+    return { ok: false, reason: 'step back from the spot' };
+  }
   if (terrainBlocks(game.world, x, y, BUILDS[type].radius * 0.6)) return { ok: false, reason: 'not on open sand' };
   for (const other of game.buildings.structures) {
     if (Math.hypot(other.x - x, other.y - y) < (BUILDS[other.type].radius + BUILDS[type].radius) * 0.75) {

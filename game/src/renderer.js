@@ -634,6 +634,8 @@ function drawPlayer(ctx, game, state) {
   const facing = p.facing;
   ctx.save();
   ctx.translate(s.x, s.y - bob);
+  // Flinch: a hit throws the body sideways for a moment before the health bar is read.
+  if (p.hurtT > 0.02) ctx.translate(Math.sin(game.animT * 46) * 3.2 * p.hurtT, -1.6 * p.hurtT);
   // The scarf trails behind, away from where you are going.
   const back = facing + Math.PI;
   ctx.strokeStyle = COLORS.scarf;
@@ -812,10 +814,11 @@ function drawLight(ctx, game, state) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
-function radialWarm(ctx, x, y, radius, strength = 0.5) {
+function radialWarm(ctx, x, y, radius, strength = 0.62) {
   const g = ctx.createRadialGradient(x, y, 6, x, y, radius);
-  g.addColorStop(0, `rgba(255,196,120,${strength * 0.7})`);
-  g.addColorStop(0.55, `rgba(255,150,80,${strength * 0.22})`);
+  g.addColorStop(0, `rgba(255,206,132,${strength * 0.82})`);
+  g.addColorStop(0.45, `rgba(255,158,86,${strength * 0.3})`);
+  g.addColorStop(0.8, `rgba(240,120,60,${strength * 0.1})`);
   g.addColorStop(1, 'rgba(255,120,60,0)');
   ctx.fillStyle = g;
   ctx.beginPath();

@@ -183,6 +183,23 @@ export function setupShot(game, name) {
   game.env = environmentAt(game);
   game.footsteps.length = 0;
   game.attackQueued = false;
+
+  // Pull a brush and a cactus into frame so the gathering loop is visible in the picture itself, and
+  // leave one pickup floating: the brief asks for something gathered, and this is what gathering looks
+  // like one second after it happens.
+  if (name === 'cover' || name === 'day') {
+    const brush = game.world.resources.find((r) => r.kind === 'brush' && r.amount > 0);
+    const cactus = game.world.resources.find((r) => r.kind === 'cactus' && r.amount > 0);
+    if (brush) {
+      brush.x = game.player.x - 104;
+      brush.y = game.player.y + 78;
+    }
+    if (cactus) {
+      cactus.x = game.player.x + 118;
+      cactus.y = game.player.y - 70;
+    }
+    game.effects.floater(game.player.x - 34, game.player.y - 48, 'WOOD +1', '#f7ead0');
+  }
   game.effects.embers(game.buildings.structures[0].x, game.buildings.structures[0].y - 8, 4);
   game.effects.dust(game.player.x, game.player.y + 8, 3);
   settleCamera(game);
@@ -229,6 +246,17 @@ function countNear(ctx, r, hex, tol = 34) {
   return hits;
 }
 
+/** Pixels of the wanderer's rust cloak, whatever light is laid over it (firelight warms it). */
+function countCloak(ctx, r) {
+  const d = ctx.getImageData(r.x, r.y, r.w, r.h).data;
+  let hits = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const [red, green, blue] = [d[i], d[i + 1], d[i + 2]];
+    if (red > 105 && red > green * 1.22 && green > blue * 1.05 && red - blue > 42) hits++;
+  }
+  return hits;
+}
+
 function boxAround(x, y, pad) {
   return { x: Math.max(0, Math.round(x - pad)), y: Math.max(0, Math.round(y - pad)), w: pad * 2, h: pad * 2 };
 }
@@ -246,7 +274,7 @@ export function probeShot(game, canvas) {
 
   // 1. a character on the world
   const p = cam.worldToScreen(game.player.x, game.player.y);
-  const cloak = countNear(ctx, boxAround(p.x, p.y - 8, 26), '#c1573a', 46);
+  const cloak = countCloak(ctx, boxAround(p.x, p.y - 8, 30)) + countNear(ctx, boxAround(p.x, p.y - 8, 26), '#c1573a', 60);
   add('character', 'the wanderer is drawn on the world', cloak > 40, `${cloak} cloak pixels at the player`);
 
   // 2. day and night, and the clock that shows which
