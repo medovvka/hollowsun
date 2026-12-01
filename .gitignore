@@ -1,0 +1,4 @@
+node_modules/
+out/
+*.tar.gz
+tools/shot-report.json

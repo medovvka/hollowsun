@@ -1,0 +1,22 @@
+[
+  {
+    "name": "1-cover.jpg",
+    "query": "?shot=cover&seed=20261201",
+    "scene": "dusk at camp: fire up, awning and palisades built, the Hollow already out"
+  },
+  {
+    "name": "2-day.jpg",
+    "query": "?shot=day&seed=20261201",
+    "scene": "noon at the oasis: the sun itself is the threat, the awning is the answer"
+  },
+  {
+    "name": "3-craft.jpg",
+    "query": "?shot=craft&seed=20261201",
+    "scene": "the bench: six wood, four stone, three ember and the way out"
+  },
+  {
+    "name": "4-night.jpg",
+    "query": "?shot=night&seed=20261201",
+    "scene": "deep night: a warden, a lank and a hollow against one fire"
+  }
+]

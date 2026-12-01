@@ -1,0 +1,1 @@
+{ "name": "hollowsun", "private": true, "type": "module", "description": "HOLLOWSUN - a desert survival game for make.fun", "scripts": { "start": "node serve.ts", "hand-in": "node main.ts" } }

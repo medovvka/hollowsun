@@ -1,0 +1,176 @@
+// A local capture rig: serves the repository, drives real Chrome over the DevTools protocol, renders each
+// deterministic shot from the game's own code, saves the PNG, and prints the probe plus any console error.
+// This is how the screenshots in screenshots/ are made — never an image from anywhere else.
+
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join, normalize } from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const chromePath = process.env.CHROME ?? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+const port = Number(process.env.SERVE_PORT ?? 8791);
+const debugPort = Number(process.env.DEBUG_PORT ?? 9333);
+const shots = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const wanted = shots.length > 0 ? shots : ['cover', 'day', 'craft', 'night'];
+const outDir = join(root, 'screenshots');
+mkdirSync(outDir, { recursive: true });
+
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg' };
+const server = createServer((req, res) => {
+  const url = decodeURIComponent((req.url ?? '/').split('?')[0]);
+  const rel = normalize(url === '/' ? '/game/index.html' : url).replace(/^(\.\.[/\\])+/, '');
+  const file = join(root, rel);
+  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+    res.writeHead(404);
+    res.end('not found');
+    return;
+  }
+  res.writeHead(200, { 'content-type': types[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+  createReadStream(file).pipe(res);
+});
+await new Promise((resolve) => server.listen(port, '127.0.0.1', resolve));
+
+const profile = mkdtempSync(join(tmpdir(), 'hollowsun-chrome-'));
+const chrome = spawn(chromePath, [
+  '--headless=new',
+  `--remote-debugging-port=${debugPort}`,
+  `--user-data-dir=${profile}`,
+  '--no-first-run',
+  '--no-default-browser-check',
+  '--disable-extensions',
+  '--disable-background-networking',
+  '--hide-scrollbars',
+  '--window-size=1280,720',
+  '--force-device-scale-factor=1',
+  'about:blank',
+], { stdio: ['ignore', 'pipe', 'pipe'] });
+let chromeLog = '';
+chrome.stderr.on('data', (d) => { chromeLog += d.toString(); });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitForTarget() {
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${debugPort}/json/list`);
+      const list = await res.json();
+      const page = list.find((t) => t.type === 'page');
+      if (page?.webSocketDebuggerUrl) return page.webSocketDebuggerUrl;
+    } catch {}
+    await sleep(150);
+  }
+  throw new Error(`Chrome did not expose a page target. ${chromeLog.slice(-600)}`);
+}
+
+class Cdp {
+  constructor(url) {
+    this.ws = new WebSocket(url);
+    this.id = 0;
+    this.pending = new Map();
+    this.events = [];
+    this.ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      } else if (msg.method) {
+        this.events.push(msg);
+      }
+    };
+  }
+  ready() {
+    return new Promise((resolve, reject) => {
+      this.ws.onopen = resolve;
+      this.ws.onerror = () => reject(new Error('cdp socket error'));
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    this.ws.send(JSON.stringify({ id, method, params }));
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      setTimeout(() => {
+        if (this.pending.has(id)) {
+          this.pending.delete(id);
+          reject(new Error(`cdp timeout: ${method}`));
+        }
+      }, 30000);
+    });
+  }
+  async eval(expression) {
+    const res = await this.send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (res.exceptionDetails) throw new Error(`eval threw: ${res.exceptionDetails.text} ${res.exceptionDetails.exception?.description ?? ''}`);
+    return res.result?.value;
+  }
+}
+
+const wsUrl = await waitForTarget();
+const cdp = new Cdp(wsUrl);
+await cdp.ready();
+await cdp.send('Page.enable');
+await cdp.send('Runtime.enable');
+await cdp.send('Log.enable');
+
+const report = [];
+for (const shot of wanted) {
+  cdp.events.length = 0;
+  const url = `http://127.0.0.1:${port}/game/index.html?shot=${shot}&seed=20261201`;
+  await cdp.send('Page.navigate', { url });
+  let probe = null;
+  const deadline = Date.now() + 25000;
+  while (Date.now() < deadline) {
+    await sleep(200);
+    try {
+      const ready = await cdp.eval('window.__shotReady === true');
+      if (ready) {
+        probe = await cdp.eval('JSON.stringify(window.__probe ?? null)');
+        break;
+      }
+    } catch {}
+  }
+  if (!probe) {
+    report.push({ shot, ok: false, error: 'the page never reported __shotReady', console: consoleErrors(cdp) });
+    continue;
+  }
+  const errors = await cdp.eval('JSON.stringify(window.__errors ?? [])');
+  const frame = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, captureBeyondViewport: false, fromSurface: true });
+  const order = ['cover', 'day', 'craft', 'night'];
+  const file = join(outDir, `${order.indexOf(shot) + 1}-${shot}.jpg`);
+  writeFileSync(file, Buffer.from(frame.data, 'base64'));
+  const parsed = JSON.parse(probe);
+  const errs = JSON.parse(errors);
+  report.push({
+    shot,
+    ok: parsed.pass,
+    phase: parsed.phase,
+    day: parsed.day,
+    checks: parsed.checks,
+    errors: errs,
+    console: consoleErrors(cdp),
+    bytes: Buffer.from(frame.data, 'base64').length,
+  });
+}
+
+writeFileSync(join(root, 'tools', 'shot-report.json'), JSON.stringify(report, null, 1));
+console.log(JSON.stringify(report.map((r) => ({ shot: r.shot, ok: r.ok, phase: r.phase, fails: (r.checks ?? []).filter((c) => !c.pass).map((c) => c.detail), errors: r.errors, console: r.console, bytes: r.bytes })), null, 1));
+server.close();
+chrome.kill();
+await sleep(300);
+try { rmSync(profile, { recursive: true, force: true }); } catch {}
+process.exit(report.every((r) => r.ok) ? 0 : 1);
+
+function consoleErrors(cdp) {
+  const out = [];
+  for (const e of cdp.events) {
+    if (e.method === 'Runtime.exceptionThrown') out.push(`exception: ${e.params.exceptionDetails?.exception?.description ?? e.params.exceptionDetails?.text}`);
+    if (e.method === 'Log.entryAdded' && e.params.entry.level === 'error') out.push(`log: ${e.params.entry.text}`);
+    if (e.method === 'Runtime.consoleAPICalled' && e.params.type === 'error') out.push(`console: ${e.params.args.map((a) => a.value ?? a.description).join(' ')}`);
+  }
+  return out;
+}
