@@ -192,6 +192,12 @@ await sleep(250);
 const structures = await state('g.buildings.structures.length');
 check('builds', structures > 0, `${structures} structure(s) standing after a click on the sand`);
 
+// 6b. The day's hunter: a kite that dives takes health.
+await state("(() => { const g = window.__HOLLOWSUN; g.vitals.health = 100; g.creatures.kites.push({ id: 77, x: g.player.x + 160, y: g.player.y - 140, state: 'dive', angle: 0, timer: 3, hp: 18, maxHp: 18, phase: 1, diveT: 0, hurtFlash: 0, wing: 0 }); return true; })()");
+await sleep(2200);
+const hpKite = await state('g.vitals.health');
+check('kite dives', hpKite < 100, `a diving kite took health 100 -> ${hpKite.toFixed(0)}`);
+
 // 7. Night brings the Hollow.
 await state('(() => { const g = window.__HOLLOWSUN; g.clock = 144 + 101; return true; })()');
 await sleep(1600);

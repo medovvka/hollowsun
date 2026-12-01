@@ -12,7 +12,7 @@ import { createVitals, updateSurvival, hurt, environmentAt, eatFig, drinkWater }
 import { createInventory } from './inventory.js';
 import { createWorkbench, craft } from './crafting.js';
 import { createBuildingState, updateBuildings, placeBuilding, canPlace } from './building.js';
-import { createCreatureState, updateCreatures } from './creatures.js';
+import { createCreatureState, updateCreatures, updateKites } from './creatures.js';
 import { createEffects, updateEffects } from './effects.js';
 import { createAudio } from './audio.js';
 import { clockState } from './daynight.js';
@@ -137,6 +137,7 @@ function step(game, dt) {
     updateBuildings(game, dt);
     if (!game.craftOpen && !game.notesOpen) updatePlayer(game, dt, environmentAt(game));
     updateCreatures(game, dt, game.clockState);
+    updateKites(game, dt, game.clockState);
     updateSurvival(game, dt);
     game.env = environmentAt(game);
     game.footTimer -= dt;

@@ -124,6 +124,20 @@ export const WRATH = {
   emberDrop: 1,
 };
 
+// The day's own hunter: a kite that rides the heat, circles over the open sand and dives at anything
+// walking in the sun. It will not dive into shade, so the awning answers it as the fire answers the Hollow.
+export const KITE = {
+  hp: 18,
+  circle: 205,
+  speed: 122,
+  dive: 330,
+  damage: 8,
+  cooldown: 3.6,
+  maxAlive: 2,
+  spawnDelay: 26,
+  diveWindow: 2.8,
+};
+
 // Vitals drain: by day the open sun drinks your water; by night the cold drinks your warmth. Fire and
 // shade are the two answers, and both cost gathered resources.
 export const DRAIN = {

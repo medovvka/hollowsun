@@ -2,11 +2,11 @@
 // one is coming — the Hollow, the lank that runs, and the warden that takes a spear twice — and all of
 // them afraid of a fire they cannot pass.
 
-import { WRATH, CYCLE, CYCLE_LEN } from './config.js';
+import { WRATH, KITE, CYCLE, CYCLE_LEN } from './config.js';
 import { clockState } from './daynight.js';
 import { angleDelta, clamp } from './rng.js';
 import { addItem } from './inventory.js';
-import { isInFirelight, structureBlocks, nearestFire } from './building.js';
+import { isInFirelight, structureBlocks, nearestFire, isInShade } from './building.js';
 import { terrainBlocks } from './world.js';
 
 export const VARIANTS = {
@@ -16,7 +16,147 @@ export const VARIANTS = {
 };
 
 export function createCreatureState() {
-  return { wraiths: [], nextId: 1, lastSpawn: 0, lastNight: 0, killed: 0 };
+  return { wraiths: [], kites: [], nextId: 1, lastSpawn: 0, lastNight: 0, lastKite: 0, killed: 0, kitesDown: 0 };
+}
+
+/** A kite, come down out of the glare to see what is walking in it. */
+export function createKite(game, x, y) {
+  return {
+    id: game.creatures.nextId++,
+    x,
+    y,
+    state: 'circle',
+    angle: Math.atan2(y - game.player.y, x - game.player.x),
+    timer: 2.2,
+    hp: KITE.hp,
+    maxHp: KITE.hp,
+    phase: (game.creatures.nextId * 1.9) % 6.28,
+    diveT: 0,
+    hurtFlash: 0,
+    wing: 0,
+  };
+}
+
+/**
+ * The kite's day: ride a circle in the heat, then fold its wings and dive at a body out in the sun.
+ * Shade breaks the dive off, which is why an awning is worth its fibre at noon.
+ */
+export function updateKites(game, dt, state) {
+  const s = clockState(game.clock);
+  const player = game.player;
+
+  if (s.phase === 'day' && s.heat > 0.45 && !state.kiteSpawned) {
+    state.kiteSpawned = true;
+  }
+  if (s.phase === 'day' && s.heat > 0.45) {
+    state.lastKite += dt;
+    if (state.lastKite > KITE.spawnDelay && game.creatures.kites.length < KITE.maxAlive) {
+      state.lastKite = 0;
+      const angle = game.rng() * Math.PI * 2;
+      game.creatures.kites.push(createKite(game, player.x + Math.cos(angle) * 430, player.y + Math.sin(angle) * 330));
+      game.say('A kite is riding the heat above you.');
+    }
+  }
+
+  const shade = isInShade(game, player.x, player.y);
+  for (const k of game.creatures.kites) {
+    k.phase += dt * 6;
+    k.wing = Math.sin(k.phase) * 0.6;
+    k.hurtFlash = Math.max(0, k.hurtFlash - dt * 4);
+    k.timer -= dt;
+
+    if (k.state === 'dying') {
+      k.y += 60 * dt;
+      continue;
+    }
+    if (s.phase === 'night' || k.state === 'flee') {
+      k.state = 'flee';
+      k.x += (k.x - player.x) * 0.6 * dt + 40 * dt;
+      k.y -= 90 * dt;
+      if (k.timer <= 0) k.gone = true;
+      continue;
+    }
+
+    if (k.state === 'circle') {
+      k.angle += (KITE.speed / KITE.circle) * dt;
+      const tx = player.x + Math.cos(k.angle) * KITE.circle;
+      const ty = player.y + Math.sin(k.angle) * KITE.circle * 0.72;
+      k.x += (tx - k.x) * Math.min(1, dt * 3.4);
+      k.y += (ty - k.y) * Math.min(1, dt * 3.4);
+      // It dives at a body in the open sun, and delays while you are under the cloth.
+      if (k.timer <= 0) {
+        if (shade) k.timer = 1.4;
+        else {
+          k.state = 'dive';
+          k.timer = KITE.diveWindow;
+          k.diveT = 0;
+          game.audio.play('kite');
+        }
+      }
+    } else if (k.state === 'dive') {
+      const dx = player.x - k.x;
+      const dy = player.y - k.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      k.x += (dx / dist) * KITE.dive * dt;
+      k.y += (dy / dist) * KITE.dive * dt;
+      k.diveT += dt;
+      if (dist < 22) {
+        game.hurtPlayer(KITE.damage, 'kite');
+        game.effects.burst(player.x, player.y, 8, '#e8dcc0');
+        k.state = 'retreat';
+        k.timer = 1.1;
+      } else if (k.timer <= 0 || shade) {
+        k.state = 'retreat';
+        k.timer = 1.1;
+      }
+    } else if (k.state === 'retreat') {
+      const dx = k.x - player.x;
+      const dy = k.y - player.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      k.x += (dx / dist) * 210 * dt;
+      k.y += (dy / dist) * 210 * dt - 40 * dt;
+      if (k.timer <= 0) {
+        k.state = 'circle';
+        k.timer = KITE.cooldown;
+        k.angle = Math.atan2(k.y - player.y, k.x - player.x);
+      }
+    }
+  }
+
+  game.creatures.kites = game.creatures.kites.filter((k) => {
+    if (k.state === 'dying' && k.timer <= 0) {
+      game.creatures.kitesDown += 1;
+      game.effects.burst(k.x, k.y, 10, '#efe6cf');
+      game.floater(k.x, k.y - 10, 'KITE DOWN', '#efe6cf');
+      game.audio.play('wraithDie');
+      return false;
+    }
+    return !k.gone;
+  });
+}
+
+/** A hit on a kite. It can be struck while it is low, which is the only time it is worth the swing. */
+export function damageKite(game, k, amount, fromX, fromY) {
+  if (k.state === 'dying') return false;
+  k.hp -= amount;
+  k.hurtFlash = 1;
+  game.effects.burst(k.x, k.y, 5, '#efe6cf');
+  if (k.hp <= 0) {
+    k.state = 'dying';
+    k.timer = 0.8;
+    k.gone = false;
+  }
+  return true;
+}
+
+export function kitesInArc(game, fromX, fromY, angle, range, arc) {
+  return game.creatures.kites.filter((k) => {
+    if (k.state === 'dying' || k.state === 'flee') return false;
+    const d = Math.hypot(k.x - fromX, k.y - fromY);
+    if (d > range + 14) return false;
+    const a = Math.atan2(k.y - fromY, k.x - fromX);
+    return Math.abs(angleDelta(angle, a)) < arc / 2;
+  });
 }
 
 export function createWraith(game, x, y, variant) {

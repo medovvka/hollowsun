@@ -7,7 +7,7 @@ import { clamp, angleDelta } from './rng.js';
 import { addItem, countOf } from './inventory.js';
 import { terrainBlocks, nearestResource } from './world.js';
 import { structureBlocks, nearestStructure, nearestFire, addWoodToFire, pourWaterOnAwning, lightBeacon } from './building.js';
-import { wraithsInArc, damageWraith } from './creatures.js';
+import { wraithsInArc, damageWraith, kitesInArc, damageKite } from './creatures.js';
 
 export function createPlayer(x, y) {
   return {
@@ -127,7 +127,14 @@ export function updatePlayer(game, dt, env) {
       game.audio.play('hitWraith');
       game.camera.shake = Math.min(10, game.camera.shake + 2);
     }
-    if (hits.length === 0) game.effects.dust(p.x + Math.cos(p.facing) * 34, p.y + Math.sin(p.facing) * 34, 2);
+    // A kite that has come low enough to dive is low enough to hit.
+    const kites = kitesInArc(game, p.x, p.y, p.facing, reach + 10, PLAYER.attackArc);
+    for (const k of kites) {
+      damageKite(game, k, damage, p.x, p.y);
+      game.audio.play('hitWraith');
+      game.camera.shake = Math.min(10, game.camera.shake + 2);
+    }
+    if (hits.length === 0 && kites.length === 0) game.effects.dust(p.x + Math.cos(p.facing) * 34, p.y + Math.sin(p.facing) * 34, 2);
   }
 
   // Hold E: one context action, chosen by what is nearest.

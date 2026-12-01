@@ -52,6 +52,7 @@ export function createAudio() {
         case 'hitWraith': thud(audio, 116, 0.13, 0.13); break;
         case 'wraithDie': sweep(audio, 220, 60, 0.4, 0.1, 'sawtooth'); break;
         case 'howl': sweep(audio, 320, 140, 0.85, 0.12, 'sawtooth'); break;
+        case 'kite': sweep(audio, 980, 520, 0.4, 0.07, 'triangle'); break;
         case 'craft': blip(audio, 520, 0.1, 0.06, 'square'); blip(audio, 780, 0.12, 0.05, 'triangle'); break;
         case 'place': thud(audio, 60, 0.18, 0.14); break;
         case 'fire': crackle(audio, 0.3, 0.1); break;

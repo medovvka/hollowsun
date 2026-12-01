@@ -14,6 +14,13 @@ the signal beacon that ends the game.
 
 ![HOLLOWSUN](screenshots/1-cover.jpg)
 
+| | |
+| --- | --- |
+| ![dusk at camp](screenshots/1-cover.jpg) | ![noon at the oasis](screenshots/2-day.jpg) |
+| **Dusk at camp.** The fire is up, the awning is built, the Hollow are already out. | **Noon at the oasis.** The sun itself is the threat; the kite will not dive into shade. |
+| ![the bench](screenshots/3-craft.jpg) | ![deep night](screenshots/4-night.jpg) |
+| **The bench.** Six wood, four stone, three ember: the way out costs everything you gathered. | **Deep night.** A warden, a lank and a hollow against one fire. |
+
 ## Run it
 
 ```sh

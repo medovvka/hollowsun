@@ -98,6 +98,7 @@ function deathLine(cause) {
   if (cause === 'hunger') return 'You sat down in the sand and did not get up.';
   if (cause === 'sunscorch') return 'No shade, no water, no shade.';
   if (cause === 'hollow') return 'The Hollow took you before dawn.';
+  if (cause === 'kite') return 'A kite came down out of the glare and took you with it.';
   return 'The desert keeps what it takes.';
 }
 

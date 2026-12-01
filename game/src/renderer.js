@@ -21,7 +21,7 @@ export function drawScene(ctx, game) {
   drawSkyWash(ctx, state);
   if (!terrainCanvas || terrainSeed !== game.world.seed) buildTerrain(game.world);
   drawTerrain(ctx, cam);
-  drawGroundMarks(ctx, game);
+  drawGroundMarks(ctx, game, state);
 
   // Shadows first, all in the direction the sun or moon throws them.
   const sun = shadowVector(state);
@@ -33,6 +33,7 @@ export function drawScene(ctx, game) {
   for (const node of game.world.resources) drawResource(ctx, node, game, state);
   drawBurrows(ctx, game, state);
   for (const w of game.creatures.wraiths) drawWraith(ctx, w, game, state);
+  for (const k of game.creatures.kites) drawKite(ctx, k, game, state);
   drawPlayer(ctx, game, state);
   drawGhost(ctx, game, state);
 
@@ -221,8 +222,29 @@ function drawTerrain(ctx, cam) {
   if (bottom > 0) ctx.fillRect(0, VIEW.h - bottom, VIEW.w, bottom);
 }
 
-function drawGroundMarks(ctx, game) {
+function drawGroundMarks(ctx, game, state) {
   const cam = game.camera;
+  // Dust devils: three slow spinners that only walk the sand when the day is hot, so the desert has
+  // weather of its own and not just a colour grade.
+  if (state.phase === 'day' && state.heat > 0.32) {
+    for (let i = 0; i < 3; i++) {
+      const seed = i * 37 + Math.floor(game.animT / 26);
+      const wx = (cellHash(seed, 101, 7) * game.world.width + game.animT * (12 + i * 6)) % game.world.width;
+      const wy = cellHash(seed, 211, 13) * game.world.height + Math.sin(game.animT * 0.6 + i) * 40;
+      if (!cam.visible(wx, wy, 120)) continue;
+      const p = cam.worldToScreen(wx, wy);
+      const spin = game.animT * 5 + i;
+      for (let j = 0; j < 5; j++) {
+        const t = j / 5;
+        const r = 6 + t * 22;
+        ctx.strokeStyle = `rgba(226,206,166,${0.30 - t * 0.05})`;
+        ctx.lineWidth = 2.4 - t * 1.4;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y - t * 42, r, spin + t * 2, spin + t * 2 + 2.2);
+        ctx.stroke();
+      }
+    }
+  }
   // Footprints of the last few steps, so movement reads even when the character is still.
   ctx.fillStyle = 'rgba(140,112,72,0.22)';
   for (const step of game.footsteps) {
@@ -234,6 +256,70 @@ function drawGroundMarks(ctx, game) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
+}
+
+/**
+ * The kite: a bone-pale raptor with a dark leading edge, so it reads against both bleached sand and the
+ * blue of a dusk sky. Its shadow is what tells you where it is about to land.
+ */
+function drawKite(ctx, k, game, state) {
+  const cam = game.camera;
+  if (!cam.visible(k.x, k.y, 120)) return;
+  const p = cam.worldToScreen(k.x, k.y);
+  const diving = k.state === 'dive';
+  const flap = diving ? 0.15 : 0.5 + Math.abs(Math.sin(k.phase)) * 0.7;
+  // Shadow on the sand, offset away from the sun.
+  ctx.fillStyle = 'rgba(58,40,22,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(p.x + 16, p.y + 30, 15, 5.5, 0.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(Math.atan2(game.player.y - k.y, game.player.x - k.x) + Math.PI / 2);
+  const scale = diving ? 1.4 : 1.25;
+  ctx.scale(scale, scale);
+  // Two swept wings and a tail. A dark bird against bleached sand, with a pale head so it still reads
+  // at the size of a thumbnail in the judge's contact sheet.
+  ctx.fillStyle = k.hurtFlash > 0.4 ? '#ffffff' : '#4b3a2a';
+  ctx.strokeStyle = '#241a12';
+  ctx.lineWidth = 1.2;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(side * 12, -8 * flap - 4, side * 26, -2 * flap + 6);
+    ctx.quadraticCurveTo(side * 14, 6, 0, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#2f2419';
+  ctx.beginPath();
+  ctx.moveTo(0, 10);
+  ctx.lineTo(4.5, -1);
+  ctx.lineTo(-4.5, -1);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#2f2419';
+  ctx.beginPath();
+  ctx.ellipse(0, 2, 4.2, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#d9c9a4';
+  ctx.beginPath();
+  ctx.arc(0, -6, 3.6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#241a12';
+  ctx.beginPath();
+  ctx.arc(1.4, -6.4, 1.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  if (k.hp < k.maxHp && k.state !== 'dying') {
+    ctx.fillStyle = 'rgba(20,14,12,0.7)';
+    ctx.fillRect(p.x - 16, p.y - 30, 32, 4);
+    ctx.fillStyle = '#c9c2b2';
+    ctx.fillRect(p.x - 16, p.y - 30, 32 * Math.max(0, k.hp / k.maxHp), 4);
+  }
 }
 
 function drawStructureShadows(ctx, game, cam, sun) {

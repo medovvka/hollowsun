@@ -25,7 +25,7 @@ export function drawHud(ctx, game) {
     return;
   }
   if (game.craftOpen || game.notesOpen || game.mode === 'dead' || game.mode === 'win') {
-    ctx.fillStyle = game.mode === 'dead' ? 'rgba(16,10,10,0.62)' : game.craftOpen ? 'rgba(10,8,6,0.34)' : 'rgba(10,8,6,0.5)';
+    ctx.fillStyle = game.mode === 'dead' ? 'rgba(16,10,10,0.62)' : game.craftOpen ? 'rgba(10,8,6,0.26)' : 'rgba(10,8,6,0.5)';
     ctx.fillRect(0, 0, VIEW.w, VIEW.h);
   }
   drawVitals(ctx, game);
@@ -685,6 +685,7 @@ function deathText(cause) {
   if (cause === 'cold') return 'The night kept you.';
   if (cause === 'hunger') return 'You sat down in the sand and did not get up.';
   if (cause === 'hollow') return 'The Hollow took you before dawn.';
+  if (cause === 'kite') return 'A kite came down out of the glare.';
   if (cause === 'sunscorch') return 'No shade, no water, no shade.';
   return 'The desert keeps what it takes.';
 }

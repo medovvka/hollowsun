@@ -3,7 +3,7 @@
 // probe — state and pixels — so the required elements of the brief can be proved without a human eye.
 
 import { BUILDS, ITEM_KEYS, BUILD_IDS, VIEW } from './config.js';
-import { createWraith } from './creatures.js';
+import { createWraith, createKite } from './creatures.js';
 import { updateCamera } from './camera.js';
 import { environmentAt } from './survival.js';
 import { clockState } from './daynight.js';
@@ -125,10 +125,17 @@ export function setupShot(game, name) {
     fillInventory(game, { wood: 2, fiber: 4, stone: 1, ember: 0, fig: 2, water: 5 });
     game.bench.stock.palisade = 1;
     setVitals(game, 74, 61, 24, 88);
+    // The day's hunter: a kite already folding its wings over the open sand.
+    const kite = createKite(game, game.player.x + 122, game.player.y - 86);
+    kite.state = 'dive';
+    kite.timer = 2.4;
+    kite.diveT = 0.3;
+    kite.phase = 2.2;
+    game.creatures.kites.push(kite);
     game.log = [
       'Midday. The sun drinks from the open sand.',
       'Water is the only thing that matters at noon.',
-      'Pour it on the cloth and the shade turns cold.',
+      'The kite will not dive into shade. Get under the cloth.',
     ];
   } else if (name === 'craft') {
     // The bench at last light: everything gathered is on the table.
@@ -316,11 +323,18 @@ export function probeShot(game, canvas) {
     const s = cam.worldToScreen(w.x, w.y);
     const dark = countNear(ctx, boxAround(s.x, s.y - 20, 40), '#191528', 40) + countNear(ctx, boxAround(s.x, s.y - 20, 40), '#2b2440', 44);
     const eyes = countNear(ctx, boxAround(s.x, s.y - 20, 44), w.eye, 40);
-    threat = game.creatures.wraiths.length >= 1 && (dark > 40 || eyes > 8);
+    threat = (dark > 40 || eyes > 8);
     threatDetail = `${game.creatures.wraiths.length} Hollow, ${dark} silhouette + ${eyes} eye pixels`;
+    if (game.creatures.kites.length > 0) threatDetail += `, ${game.creatures.kites.length} kite`;
+  } else if (game.creatures.kites.length > 0) {
+    const k = game.creatures.kites[0];
+    const s = cam.worldToScreen(k.x, k.y);
+    const bone = countNear(ctx, boxAround(s.x, s.y, 44), '#d9c9a4', 40) + countNear(ctx, boxAround(s.x, s.y, 44), '#4b3a2a', 34);
+    threat = bone > 24;
+    threatDetail = `${game.creatures.kites.length} kite diving, ${bone} bird pixels, sunscorch ${game.env.sunscorch}`;
   } else {
     threat = game.env.sunscorch === true;
-    threatDetail = `no Hollow by day; sunscorch ${game.env.sunscorch} (the sun is the threat)`;
+    threatDetail = `no creature by day; sunscorch ${game.env.sunscorch} (the sun is the threat)`;
   }
   add('threat', 'a threat is visible on screen', threat, threatDetail);
 
