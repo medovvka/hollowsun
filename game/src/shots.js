@@ -214,7 +214,7 @@ export function setupShot(game, name) {
 /* ---------- the probe: what a screenshot must prove ---------- */
 
 const VITALS = { x: 22, y: 18, w: 306, h: 150 };
-const SATCHEL = { x: 22, y: 596, w: 458, h: 104 };
+const SATCHEL = { x: 22, y: 586, w: 458, h: 120 };
 const DIAL = { x: 452, y: 14, w: 376, h: 104 };
 
 function rgbOf(hex) {

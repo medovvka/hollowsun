@@ -142,6 +142,36 @@ for (const shot of wanted) {
     continue;
   }
   const errors = await cdp.eval('JSON.stringify(window.__errors ?? [])');
+  // Layout audit: record every string the game draws in this frozen frame and check it lands inside
+  // the canvas and is big enough for a judge to read in a 768px-wide contact sheet.
+  await cdp.eval(`(() => {
+    const proto = CanvasRenderingContext2D.prototype;
+    if (!proto.__hollowsunFillText) {
+      proto.__hollowsunFillText = proto.fillText;
+      window.__textRecords = [];
+      proto.fillText = function (t, x, y) {
+        if (window.__textRecords.length < 4000) window.__textRecords.push({ t: String(t), x, y, font: this.font, align: this.textAlign, w: this.measureText(String(t)).width });
+        return proto.__hollowsunFillText.call(this, t, x, y);
+      };
+    }
+    window.__textRecords.length = 0;
+    return true;
+  })()`);
+  await sleep(400);
+  const rawRecords = JSON.parse(await cdp.eval('JSON.stringify(window.__textRecords ?? [])'));
+  const seen = new Set();
+  const texts = [];
+  for (const r of rawRecords) {
+    const key = `${r.t}|${Math.round(r.x)}|${Math.round(r.y)}|${r.font}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    texts.push(r);
+  }
+  const outOfCanvas = texts.filter((r) => {
+    const left = r.align === 'center' ? r.x - r.w / 2 : r.align === 'right' ? r.x - r.w : r.x;
+    return left < 0 || left + r.w > 1280 || r.y < 8 || r.y > 714;
+  });
+  const tiny = texts.filter((r) => Number((r.font.match(/(\d+(?:\.\d+)?)px/) ?? [0, 99])[1]) < 10);
   const frame = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 88, captureBeyondViewport: false, fromSurface: true });
   const order = ['cover', 'day', 'craft', 'night'];
   const file = join(outDir, `${order.indexOf(shot) + 1}-${shot}.jpg`);
@@ -156,6 +186,12 @@ for (const shot of wanted) {
     checks: parsed.checks,
     errors: errs,
     console: consoleErrors(cdp),
+    layout: {
+      strings: texts.length,
+      outOfCanvas: outOfCanvas.map((r) => `${r.t} @${Math.round(r.x)},${Math.round(r.y)}`),
+      tinyCount: tiny.length,
+      tiny: tiny.slice(0, 8).map((r) => r.t),
+    },
     bytes: Buffer.from(frame.data, 'base64').length,
   });
 }

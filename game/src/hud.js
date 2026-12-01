@@ -13,8 +13,8 @@ const PANEL = {
   vitals: { x: 22, y: 18, w: 306, h: 150 },
   dial: { x: 452, y: 14, w: 376, h: 104 },
   objective: { x: 930, y: 18, w: 328, h: 138 },
-  satchel: { x: 22, y: 596, w: 458, h: 104 },
-  hotbar: { x: 496, y: 594, w: 312, h: 106 },
+  satchel: { x: 22, y: 586, w: 458, h: 120 },
+  hotbar: { x: 496, y: 590, w: 312, h: 116 },
   notes: { x: 930, y: 552, w: 328, h: 148 },
 };
 
@@ -260,7 +260,7 @@ function drawSatchel(ctx, game) {
   const slotW = 68;
   ITEM_KEYS.forEach((key, i) => {
     const x = r.x + 12 + i * (slotW + 4);
-    const y = r.y + 28;
+    const y = r.y + 30;
     const active = game.gatherItem === key;
     ctx.fillStyle = 'rgba(12,9,6,0.55)';
     roundRect(ctx, x, y, slotW, slotW, 6);
@@ -270,8 +270,8 @@ function drawSatchel(ctx, game) {
     roundRect(ctx, x, y, slotW, slotW, 6);
     ctx.stroke();
     itemIcon(ctx, key, x + slotW / 2, y + 26, ITEMS[key].colour, game.inventory.counts[key]);
-    text(ctx, `${game.inventory.counts[key]}`, x + slotW - 7, y + slotW - 7, 18, COLORS.ink, 700, 'right');
-    text(ctx, ITEMS[key].name, x + slotW / 2, y + slotW + 12, 9, COLORS.inkDim, 700, 'center');
+    text(ctx, `${game.inventory.counts[key]}`, x + slotW - 7, y + slotW - 7, 19, COLORS.ink, 700, 'right');
+    text(ctx, ITEMS[key].name, x + slotW / 2, y + slotW + 13, 10, COLORS.inkDim, 700, 'center');
   });
 }
 
@@ -369,8 +369,8 @@ function drawHotbar(ctx, game) {
     ctx.stroke();
     buildIcon(ctx, row.id, x + slotW / 2, y + 28, row.count > 0);
     text(ctx, row.key, x + 6, y + 15, 11, COLORS.inkDim);
-    text(ctx, `${row.count}`, x + slotW - 6, y + slotW - 6, 16, row.count > 0 ? COLORS.ink : COLORS.frameDim, 700, 'right');
-    text(ctx, BUILDS[row.id].name.split(' ')[0], x + slotW / 2, y + slotW + 13, 9, selected ? COLORS.frame : COLORS.inkDim, 700, 'center');
+    text(ctx, `${row.count}`, x + slotW - 6, y + slotW - 6, 17, row.count > 0 ? COLORS.ink : COLORS.frameDim, 700, 'right');
+    text(ctx, BUILDS[row.id].name.split(' ')[0], x + slotW / 2, y + slotW + 13, 10, selected ? COLORS.frame : COLORS.inkDim, 700, 'center');
   });
 }
 

@@ -29,6 +29,7 @@ export function drawScene(ctx, game) {
   drawCreatureShadows(ctx, game, cam, sun);
 
   for (const s of game.buildings.structures) drawStructure(ctx, s, game, state);
+  drawStructureLabels(ctx, game);
   for (const node of game.world.resources) drawResource(ctx, node, game, state);
   drawBurrows(ctx, game, state);
   for (const w of game.creatures.wraiths) drawWraith(ctx, w, game, state);
@@ -261,6 +262,53 @@ function drawCreatureShadows(ctx, game, cam, sun) {
   ctx.beginPath();
   ctx.ellipse(p.x + sun.x * 12, p.y + 12 + sun.y * 8, 13, 6, 0.22, 0, Math.PI * 2);
   ctx.fill();
+}
+
+/**
+ * What you built, named where you built it: a small label over a structure you are close enough to use.
+ * It is the affordance that tells a player (and a screenshot) which standing shape is the fire and which
+ * is the wall, without another panel.
+ */
+function drawStructureLabels(ctx, game) {
+  const cam = game.camera;
+  for (const s of game.buildings.structures) {
+    const d = Math.hypot(s.x - game.player.x, s.y - game.player.y);
+    if (d > 180) continue;
+    const label = s.type === 'beacon' ? (s.lit ? 'BEACON - LIT' : 'SIGNAL BEACON') : BUILDS[s.type].name;
+    const p = cam.worldToScreen(s.x, s.y);
+    const height = s.type === 'beacon' ? -78 : s.type === 'campfire' ? -46 : s.type === 'awning' ? -50 : -48;
+    const y = p.y + height;
+    if (p.x < -60 || p.x > VIEW.w + 60 || y < 40) continue;
+    ctx.font = '700 13px "Segoe UI", system-ui, sans-serif';
+    const w = ctx.measureText(label).width + 18;
+    ctx.fillStyle = 'rgba(24,18,12,0.72)';
+    roundRectPath(ctx, p.x - w / 2, y - 14, w, 20, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(200,164,105,0.6)';
+    ctx.lineWidth = 1;
+    roundRectPath(ctx, p.x - w / 2, y - 14, w, 20, 5);
+    ctx.stroke();
+    ctx.fillStyle = '#f7ead0';
+    ctx.textAlign = 'center';
+    ctx.fillText(label, p.x, y + 1);
+    ctx.textAlign = 'left';
+    // A little pin down to the build, so the label is clearly attached to it.
+    ctx.strokeStyle = 'rgba(200,164,105,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(p.x, y + 6);
+    ctx.lineTo(p.x, y + 16);
+    ctx.stroke();
+  }
+}
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }
 
 function drawResource(ctx, node, game, state) {
