@@ -139,17 +139,18 @@ export const KITE = {
 };
 
 // Vitals drain: by day the open sun drinks your water; by night the cold drinks your warmth. Fire and
-// shade are the two answers, and both cost gathered resources.
+// shade are the two answers, and both cost gathered resources. Tuned so a first day is survivable on
+// foot from the spawn oasis, and a second day in the open without a waterskin is not.
 export const DRAIN = {
-  hunger: 0.32,
-  hungerSprint: 0.62,
-  waterDay: 0.55,
-  waterSun: 1.15,
-  waterShade: 0.2,
-  waterNight: 0.14,
-  waterDusk: 0.3,
+  hunger: 0.30,
+  hungerSprint: 0.58,
+  waterDay: 0.44,
+  waterSun: 0.92,
+  waterShade: 0.18,
+  waterNight: 0.12,
+  waterDusk: 0.26,
   warmthDayGain: 1.4,
-  warmthNight: 0.72,
+  warmthNight: 0.70,
   warmthDusk: 0.24,
   warmthFireGain: 3.2,
   warmthAwning: 0.25,
