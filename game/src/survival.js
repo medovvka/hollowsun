@@ -84,6 +84,8 @@ export function hurt(game, amount, cause = 'hurt') {
     game.lastHurt = cause;
     // Flinch: the wanderer's cloak and head snap back for a moment, so a hit reads before the bar moves.
     game.player.hurtT = 1;
+    game.hitStop = 0.06;
+    game.floater(game.player.x, game.player.y - 46, `-${Math.round(amount)}`, '#ff7a63');
   }
   if (v.health <= 0) {
     game.mode = 'dead';

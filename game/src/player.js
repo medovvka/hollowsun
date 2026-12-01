@@ -126,6 +126,7 @@ export function updatePlayer(game, dt, env) {
       damageWraith(game, w, damage, p.x, p.y);
       game.audio.play('hitWraith');
       game.camera.shake = Math.min(10, game.camera.shake + 2);
+      game.hitStop = Math.max(game.hitStop, 0.05);
     }
     // A kite that has come low enough to dive is low enough to hit.
     const kites = kitesInArc(game, p.x, p.y, p.facing, reach + 10, PLAYER.attackArc);
@@ -133,6 +134,7 @@ export function updatePlayer(game, dt, env) {
       damageKite(game, k, damage, p.x, p.y);
       game.audio.play('hitWraith');
       game.camera.shake = Math.min(10, game.camera.shake + 2);
+      game.hitStop = Math.max(game.hitStop, 0.04);
     }
     if (hits.length === 0 && kites.length === 0) game.effects.dust(p.x + Math.cos(p.facing) * 34, p.y + Math.sin(p.facing) * 34, 2);
   }

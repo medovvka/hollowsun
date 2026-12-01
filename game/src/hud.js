@@ -467,9 +467,9 @@ function drawNotes(ctx, game, state) {
       ? 'WOOD IS WALLS. WATER IS A DRINK — OR A BETTER AWNING.'
       : 'EMBER IS A TORCH — OR ONE THIRD OF THE WAY OUT.';
   text(ctx, trade, r.x + 14, r.y + 100, 11, COLORS.frame, 700);
-  text(ctx, 'WASD MOVE  ·  E GATHER  ·  CLICK STRIKE', r.x + 14, r.y + 120, 10, COLORS.frameDim);
-  text(ctx, 'C BENCH  ·  1-4 BUILD  ·  Q FIG  ·  R WATER  ·  SHIFT RUN', r.x + 14, r.y + 136, 10, COLORS.frameDim);
-  text(ctx, 'H HELP', r.x + r.w - 58, r.y + 20, 10, COLORS.frameDim);
+  text(ctx, 'WASD MOVE  ·  E GATHER  ·  CLICK STRIKE', r.x + 14, r.y + 120, 10, COLORS.inkDim);
+  text(ctx, 'C BENCH  ·  1-4 BUILD  ·  Q FIG  ·  R WATER  ·  SHIFT RUN', r.x + 14, r.y + 136, 10, COLORS.inkDim);
+  text(ctx, 'H HELP', r.x + r.w - 58, r.y + 20, 10, COLORS.inkDim);
 }
 
 function wrapText(ctx, s, x, y, maxW, size, colour) {

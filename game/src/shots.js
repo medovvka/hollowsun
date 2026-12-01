@@ -103,6 +103,9 @@ export function setupShot(game, name) {
     game.player.y = sy + 6;
     makeHollow(game, sx + 168, sy + 54, 'hollow', { lunge: 0.95, hp: 18 });
     makeHollow(game, sx - 54, sy + 158, 'lank', { state: 'rise', timer: 0.45 });
+    // The moment after a swing lands: the hit-spark and the number are part of the picture.
+    game.effects.floater(sx + 168, sy + 16, '-10', '#ffd8a0');
+    game.effects.burst(sx + 168, sy + 54, 5, '#ffb443');
     game.player.facing = Math.atan2(54, 168 - 26);
     game.log = [
       'Dusk. The Hollow are waking and the fire is fed.',
@@ -151,7 +154,9 @@ export function setupShot(game, name) {
     game.bench.equipment.torch = true;
     game.craftOpen = true;
     game.hoverRecipe = 'beacon';
-    makeHollow(game, sx + 250, sy + 96, 'hollow', { state: 'hunt', hp: 24 });
+    // The bench is open and something is already coming: the modal never hides the danger entirely.
+    makeHollow(game, sx - 96, sy + 62, 'hollow', { state: 'hunt', hp: 24, lunge: 0.6 });
+    game.effects.floater(sx - 96, sy + 24, '-10', '#ffd8a0');
     game.log = [
       'The bench. Six wood, four stone, three ember.',
       'One beacon and this desert is done with me.',

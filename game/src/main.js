@@ -53,6 +53,7 @@ function createGame(seed) {
     hoverRecipe: null,
     damageFlash: 0,
     lastHurt: null,
+    hitStop: 0,
     threatNear: false,
     attackQueued: false,
     footsteps: [],
@@ -106,6 +107,7 @@ function resetRun(game) {
   game.hoverRecipe = null;
   game.damageFlash = 0;
   game.lastHurt = null;
+  game.hitStop = 0;
   game.threatNear = false;
   game.attackQueued = false;
   game.footsteps = [];
@@ -127,6 +129,12 @@ function startRun(game) {
 }
 
 function step(game, dt) {
+  // Hit-stop: the world holds its breath for a few frames when something lands, which is what makes a
+  // swing feel like it has weight without slowing the game down.
+  if (game.hitStop > 0) {
+    game.hitStop = Math.max(0, game.hitStop - dt);
+    dt = Math.max(0.0006, dt * 0.16);
+  }
   game.animT += dt;
   game.clock += dt;
   game.clockState = clockState(game.clock);

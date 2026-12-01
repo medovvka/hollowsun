@@ -159,6 +159,43 @@ for (const shot of wanted) {
   })()`);
   await sleep(400);
   const rawRecords = JSON.parse(await cdp.eval('JSON.stringify(window.__textRecords ?? [])'));
+  // Ask the page to check that each recorded string actually painted pixels where it says it did: a
+  // string hidden under a later panel would come back flat, and nobody could see that from a file name.
+  const textAudit = JSON.parse(await cdp.eval(`(() => {
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const out = [];
+    const seen = new Set();
+    for (const r of window.__textRecords ?? []) {
+      const key = r.t + '|' + Math.round(r.x) + '|' + Math.round(r.y) + '|' + r.font;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const size = Number((r.font.match(/(\\d+(?:\\.\\d+)?)px/) ?? [0, 12])[1]);
+      const left = r.align === 'center' ? r.x - r.w / 2 : r.align === 'right' ? r.x - r.w : r.x;
+      const top = r.y - size;
+      const x = Math.max(0, Math.floor(left) - 1);
+      const y = Math.max(0, Math.floor(top) - 1);
+      const w = Math.min(canvas.width - x, Math.ceil(r.w) + 3);
+      const h = Math.min(canvas.height - y, Math.ceil(size * 1.35) + 3);
+      if (w < 2 || h < 2) { out.push({ t: r.t, var: 0, ink: 0, w: 0, h: 0 }); continue; }
+      const d = ctx.getImageData(x, y, w, h).data;
+      const lums = [];
+      for (let i = 0; i < d.length; i += 4) lums.push(0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]);
+      lums.sort((a, b) => a - b);
+      const median = lums[Math.floor(lums.length / 2)] ?? 0;
+      let sum = 0, sumSq = 0, ink = 0;
+      for (const lum of lums) {
+        sum += lum; sumSq += lum * lum;
+        if (Math.abs(lum - median) > 22) ink++;
+      }
+      const n = lums.length;
+      const mean = sum / n;
+      out.push({ t: r.t, var: Math.sqrt(Math.max(0, sumSq / n - mean * mean)), ink: ink / n, w, h });
+    }
+    return JSON.stringify(out);
+  })()`));
+  const covered = textAudit.filter((a) => a.var < 4.5);
+  const uninked = textAudit.filter((a) => a.ink < 0.004);
   const seen = new Set();
   const texts = [];
   for (const r of rawRecords) {
@@ -191,6 +228,8 @@ for (const shot of wanted) {
       outOfCanvas: outOfCanvas.map((r) => `${r.t} @${Math.round(r.x)},${Math.round(r.y)}`),
       tinyCount: tiny.length,
       tiny: tiny.slice(0, 8).map((r) => r.t),
+      covered: covered.map((a) => a.t),
+      uninked: uninked.map((a) => a.t),
     },
     bytes: Buffer.from(frame.data, 'base64').length,
   });

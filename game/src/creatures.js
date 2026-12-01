@@ -380,6 +380,7 @@ export function damageWraith(game, w, amount, fromX, fromY) {
   w.vx = Math.cos(a) * 190;
   w.vy = Math.sin(a) * 190;
   game.effects.burst(w.x, w.y, 6, '#ffb443');
+  game.effects.floater(w.x, w.y - 40, `-${Math.round(amount)}`, '#ffd8a0');
   if (w.hp <= 0) {
     w.state = 'dying';
     w.timer = 0.45;
